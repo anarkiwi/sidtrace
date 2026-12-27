@@ -1,32 +1,31 @@
 diff --git a/Makefile.am b/Makefile.am
-index 04f233bb..4147364f 100644
+index 42d90d09..2b948ff2 100644
 --- a/Makefile.am
 +++ b/Makefile.am
-@@ -93,6 +93,7 @@ src/c64/c64cia.h \
- src/c64/c64env.h \
+@@ -95,6 +95,7 @@ src/c64/c64env.h \
+ src/c64/c64opl.h \
  src/c64/c64sid.h \
  src/c64/c64vic.h \
 +src/sidtrace.h \
  src/c64/c64.cpp \
  src/c64/c64.h \
  src/c64/mmu.cpp \
-@@ -173,11 +174,13 @@ src/sidplayfp/sidversion.h
+@@ -177,10 +178,12 @@ nodist_src_libsidplayfp_la_HEADERS = \
+ src/sidplayfp/sidversion.h
  
  src_libsidplayfp_la_CPPFLAGS = \
- $(LIBGCRYPT_CFLAGS) \
 +$(ZSTD_CFLAGS) \
  $(AM_CPPFLAGS)
  
  src_libsidplayfp_la_LIBADD = \
- src/builders/sidlite-builder/libsidplayfp-sidlite.la \
--$(LIBGCRYPT_LIBS)
-+$(LIBGCRYPT_LIBS) \
+-src/builders/sidlite-builder/libsidplayfp-sidlite.la
++src/builders/sidlite-builder/libsidplayfp-sidlite.la \
 +$(ZSTD_LIBS)
  
  if RESIDFP_SUPPORT
    src_libsidplayfp_la_LIBADD += src/builders/residfp-builder/libsidplayfp-residfp.la 
 diff --git a/configure.ac b/configure.ac
-index 7b7f1773..f67bf86a 100644
+index ce5fe4d6..92620e1f 100644
 --- a/configure.ac
 +++ b/configure.ac
 @@ -193,6 +193,9 @@ PKG_CHECK_MODULES([RESIDFP],
@@ -40,7 +39,7 @@ index 7b7f1773..f67bf86a 100644
  
  AC_SUBST(HAVE_BUILTIN_EXPECT)
 diff --git a/src/c64/CPU/mos6510.cpp b/src/c64/CPU/mos6510.cpp
-index 10bec1a1..ac10e4c1 100644
+index edd231f4..b6284c24 100644
 --- a/src/c64/CPU/mos6510.cpp
 +++ b/src/c64/CPU/mos6510.cpp
 @@ -22,6 +22,8 @@
@@ -52,7 +51,7 @@ index 10bec1a1..ac10e4c1 100644
  #include "Event.h"
  #include "sidendian.h"
  
-@@ -634,6 +636,10 @@ void MOS6510::brkPushLowPC()
+@@ -649,6 +651,10 @@ void MOS6510::brkPushLowPC()
  {
      PushLowPC();
  
@@ -63,7 +62,7 @@ index 10bec1a1..ac10e4c1 100644
      if (rstFlag)
      {
          /* rst = %10x */
-@@ -694,6 +700,9 @@ void MOS6510::pha_instr()
+@@ -709,6 +715,9 @@ void MOS6510::pha_instr()
   */
  void MOS6510::rti_instr()
  {
@@ -105,7 +104,7 @@ index 91fb40e6..5ffbc114 100644
  
  }
 diff --git a/src/c64/c64.cpp b/src/c64/c64.cpp
-index b96881a8..2c6fefda 100644
+index f8471690..c44857fc 100644
 --- a/src/c64/c64.cpp
 +++ b/src/c64/c64.cpp
 @@ -22,6 +22,8 @@
@@ -117,7 +116,7 @@ index b96881a8..2c6fefda 100644
  #include "c64/CIA/mos652x.h"
  #include "c64/VIC_II/mos656x.h"
  
-@@ -86,7 +88,9 @@ c64::c64() :
+@@ -87,7 +89,9 @@ c64::c64() :
      disconnectedBusBank(mmu),
      mmu(eventScheduler, &ioBank),
      cpubus(mmu),
@@ -128,7 +127,7 @@ index b96881a8..2c6fefda 100644
  {
      resetIoBank();
  }
-@@ -115,6 +119,8 @@ void c64::reset()
+@@ -116,6 +120,8 @@ void c64::reset()
  {
      eventScheduler.reset();
  
@@ -137,7 +136,7 @@ index b96881a8..2c6fefda 100644
      //cpu.reset();
      cia1.reset();
      cia2.reset();
-@@ -149,6 +155,17 @@ void c64::setCiaModel(cia_model_t model)
+@@ -150,6 +156,17 @@ void c64::setCiaModel(cia_model_t model)
  void c64::setBaseSid(c64sid *s)
  {
      sidBank.setSID(s);
@@ -155,7 +154,7 @@ index b96881a8..2c6fefda 100644
  }
  
  bool c64::addExtraSid(c64sid *s, int address)
-@@ -179,6 +196,9 @@ bool c64::addExtraSid(c64sid *s, int address)
+@@ -180,6 +197,9 @@ bool c64::addExtraSid(c64sid *s, int address)
          extraSidBank->addSID(s, address);
      }
  
@@ -166,7 +165,7 @@ index b96881a8..2c6fefda 100644
  }
  
 diff --git a/src/c64/c64.h b/src/c64/c64.h
-index e8066dd7..a4fb6d48 100644
+index 737953c7..7206a956 100644
 --- a/src/c64/c64.h
 +++ b/src/c64/c64.h
 @@ -27,6 +27,9 @@
@@ -179,7 +178,7 @@ index e8066dd7..a4fb6d48 100644
  
  #include "Banks/IOBank.h"
  #include "Banks/ColorRAMBank.h"
-@@ -137,6 +140,11 @@ private:
+@@ -142,6 +145,11 @@ private:
      /// CPU
      MOS6510 cpu;
  
@@ -191,7 +190,7 @@ index e8066dd7..a4fb6d48 100644
  private:
      static double getCpuFreq(model_t model);
  
-@@ -150,14 +158,18 @@ private:
+@@ -155,14 +163,18 @@ private:
       *
       * @param state
       */
@@ -212,7 +211,7 @@ index e8066dd7..a4fb6d48 100644
  
      /**
       * Reset signal.
-@@ -262,10 +274,14 @@ public:
+@@ -279,10 +291,14 @@ public:
      uint_least16_t getCia1TimerA() const { return cia1.getTimerA(); }
  };
  
@@ -228,7 +227,7 @@ index e8066dd7..a4fb6d48 100644
          if (irqCount == 0)
              cpu.triggerIRQ();
  
-@@ -273,6 +289,9 @@ void c64::interruptIRQ(bool state)
+@@ -290,6 +306,9 @@ void c64::interruptIRQ(bool state)
      }
      else
      {
