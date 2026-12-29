@@ -5,7 +5,7 @@ a zstd-compressed CSV of every register-changing SID chip write, annotated with
 cycles since boot, since the last NMI, since the last VIC (video) IRQ, and since
 the last CIA (timer) IRQ.
 
-The fork is a single patch on a pinned `libsidplayfp` commit; the `sidplayfp`
+The fork is a single patch on a pinned `libsidplayfp` release; the `sidplayfp`
 frontend and `libresidfp` engine build unmodified. See [docs/design.md](docs/design.md).
 
 ## Build

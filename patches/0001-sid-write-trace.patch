@@ -10,20 +10,17 @@ index 42d90d09..2b948ff2 100644
  src/c64/c64.cpp \
  src/c64/c64.h \
  src/c64/mmu.cpp \
-@@ -177,10 +178,12 @@ nodist_src_libsidplayfp_la_HEADERS = \
- src/sidplayfp/sidversion.h
- 
+@@ -179,8 +180,10 @@
  src_libsidplayfp_la_CPPFLAGS = \
 +$(ZSTD_CFLAGS) \
- $(AM_CPPFLAGS)
+ $(AM_CPPFLAGS) \
+ $(LIBGCRYPT_CFLAGS)
  
  src_libsidplayfp_la_LIBADD = \
--src/builders/sidlite-builder/libsidplayfp-sidlite.la
-+src/builders/sidlite-builder/libsidplayfp-sidlite.la \
-+$(ZSTD_LIBS)
++$(ZSTD_LIBS) \
+ src/builders/sidlite-builder/libsidplayfp-sidlite.la \
+ $(LIBGCRYPT_LIBS)
  
- if RESIDFP_SUPPORT
-   src_libsidplayfp_la_LIBADD += src/builders/residfp-builder/libsidplayfp-residfp.la 
 diff --git a/configure.ac b/configure.ac
 index ce5fe4d6..92620e1f 100644
 --- a/configure.ac
