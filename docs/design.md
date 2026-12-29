@@ -7,7 +7,7 @@ Add a "trace every changing SID write, with cycle/interrupt timing" feature to
 
 ## Maintenance model
 
-The fork is two small patches applied to a pinned upstream `libsidplayfp` commit
+The fork is two small patches applied to a pinned upstream `libsidplayfp` release
 during the Docker build:
 
 - `patches/0001-sid-write-trace.patch` — the SID write tracer itself.
@@ -15,12 +15,12 @@ during the Docker build:
   power-on delay so traces are reproducible (see below).
 
 The `sidplayfp` frontend and the `libresidfp` engine are built **unmodified**
-from pinned commits. To follow upstream, bump the `*_SHA` build args in the
+from pinned releases. To follow upstream, bump the `*_TAG` build args in the
 `Dockerfile` and, if a patch no longer applies, refresh it.
 
 Upstream revisions are pinned via `Dockerfile` build args:
 
-- `LIBRESIDFP_SHA`, `LIBSIDPLAYFP_SHA`, `SIDPLAYFP_SHA`.
+- `LIBRESIDFP_TAG`, `LIBSIDPLAYFP_TAG`, `SIDPLAYFP_TAG`.
 
 ## Where the patch hooks in
 

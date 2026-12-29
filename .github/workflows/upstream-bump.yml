@@ -15,28 +15,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: check upstream default branches
+      - name: check published upstream releases
         id: up
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           changed=false
           for pair in \
-            "LIBRESIDFP_SHA:libsidplayfp/libresidfp" \
-            "LIBSIDPLAYFP_SHA:libsidplayfp/libsidplayfp" \
-            "SIDPLAYFP_SHA:libsidplayfp/sidplayfp"; do
+            "LIBRESIDFP_TAG:libsidplayfp/libresidfp" \
+            "LIBSIDPLAYFP_TAG:libsidplayfp/libsidplayfp" \
+            "SIDPLAYFP_TAG:libsidplayfp/sidplayfp"; do
             arg=${pair%%:*}
             repo=${pair#*:}
-            branch=$(gh api "repos/${repo}" -q .default_branch)
-            sha=$(gh api "repos/${repo}/commits/${branch}" -q .sha)
-            case "${sha}" in ''|null) echo "cannot resolve ${repo}" >&2; exit 1;; esac
+            tag=$(gh api "repos/${repo}/releases/latest" -q .tag_name)
+            [[ $tag =~ ^v[0-9]+(\.[0-9]+)+$ ]] || exit 1
             current=$(sed -n "s/^ARG ${arg}=//p" Dockerfile)
-            [ "${sha}" = "${current}" ] || changed=true
-            sed -i "s|^ARG ${arg}=.*|ARG ${arg}=${sha}|" Dockerfile
-            echo "${repo}@${branch}: ${current} -> ${sha}"
-            if [ "${arg}" = SIDPLAYFP_SHA ]; then
-              echo "short=$(echo "${sha}" | cut -c1-8)" >> "${GITHUB_OUTPUT}"
-            fi
+            test -n "$current"
+            [ "$tag" = "$current" ] || changed=true
+            sed -i "s|^ARG ${arg}=.*|ARG ${arg}=${tag}|" Dockerfile
+            echo "${repo}: ${current} -> ${tag}"
+            echo "${arg}=${tag}" >> "$GITHUB_OUTPUT"
           done
           echo "changed=${changed}" >> "${GITHUB_OUTPUT}"
 
@@ -64,11 +62,11 @@ jobs:
         if: steps.up.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v8
         with:
-          branch: upstream-${{ steps.up.outputs.short }}
-          commit-message: "upstream sidplayfp ${{ steps.up.outputs.short }}"
-          title: "upstream sidplayfp ${{ steps.up.outputs.short }}"
+          branch: upstream-releases
+          commit-message: "Update libresidfp ${{ steps.up.outputs.LIBRESIDFP_TAG }}, libsidplayfp ${{ steps.up.outputs.LIBSIDPLAYFP_TAG }} and sidplayfp ${{ steps.up.outputs.SIDPLAYFP_TAG }}"
+          title: "Update libresidfp ${{ steps.up.outputs.LIBRESIDFP_TAG }}, libsidplayfp ${{ steps.up.outputs.LIBSIDPLAYFP_TAG }} and sidplayfp ${{ steps.up.outputs.SIDPLAYFP_TAG }}"
           body: |
-            Pin the current default branch head of libresidfp, libsidplayfp and
+            Pin the latest published releases of libresidfp, libsidplayfp and
             sidplayfp.
 
             Built, patched and smoke tested in

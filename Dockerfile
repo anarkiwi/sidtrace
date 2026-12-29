@@ -10,9 +10,9 @@ ARG DEBIAN=bookworm
 # ---- pinned upstream revisions (bump these to track upstream) --------------
 FROM debian:${DEBIAN}-slim AS build
 
-ARG LIBRESIDFP_SHA=b01667d1756def8b54723f66346ba84f7a813006
-ARG LIBSIDPLAYFP_SHA=6b149f2a5357e3192fe5b712ced8bfc77b3c6a2f
-ARG SIDPLAYFP_SHA=eb06ee5494aedd94dd63dcd43c6d84df576382e6
+ARG LIBRESIDFP_TAG=v1.3.1
+ARG LIBSIDPLAYFP_TAG=v3.3.0
+ARG SIDPLAYFP_TAG=v3.4.0
 ARG MAKEFLAGS=-j4
 
 ENV MAKEFLAGS=${MAKEFLAGS}
@@ -25,16 +25,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 ENV PKG_CONFIG_PATH=/usr/local/lib/pkgconfig
 
-# ---- 1. libresidfp (SID engine) — cached unless LIBRESIDFP_SHA changes ------
+# ---- 1. libresidfp (SID engine) — cached unless LIBRESIDFP_TAG changes ------
 RUN git init -q /src/libresidfp && cd /src/libresidfp && \
     git remote add origin https://github.com/libsidplayfp/libresidfp.git && \
-    git fetch -q --depth 1 origin "${LIBRESIDFP_SHA}" && git checkout -q FETCH_HEAD && \
+    git fetch -q --depth 1 origin "refs/tags/${LIBRESIDFP_TAG}" && git checkout -q FETCH_HEAD && \
     autoreconf -fi && ./configure --prefix=/usr/local && make && make install
 
 # ---- 2. libsidplayfp (patched) ----------------------------------------------
 # Full clone: the exsid/usbsid submodules carry m4 macros autoreconf requires.
 RUN git clone -q https://github.com/libsidplayfp/libsidplayfp.git /src/libsidplayfp && \
-    cd /src/libsidplayfp && git checkout -q "${LIBSIDPLAYFP_SHA}" && \
+    cd /src/libsidplayfp && git checkout -q "refs/tags/${LIBSIDPLAYFP_TAG}" && \
     git submodule update --init --recursive
 
 # COPY the patches as late as possible so editing them does not bust the dep cache.
@@ -47,7 +47,7 @@ RUN cd /src/libsidplayfp && \
 # ---- 3. sidplayfp frontend (unmodified) -------------------------------------
 RUN git init -q /src/sidplayfp && cd /src/sidplayfp && \
     git remote add origin https://github.com/libsidplayfp/sidplayfp.git && \
-    git fetch -q --depth 1 origin "${SIDPLAYFP_SHA}" && git checkout -q FETCH_HEAD && \
+    git fetch -q --depth 1 origin "refs/tags/${SIDPLAYFP_TAG}" && git checkout -q FETCH_HEAD && \
     autoreconf -fi && ./configure --prefix=/usr/local && make && make install && ldconfig
 
 # ---- runtime ----------------------------------------------------------------
